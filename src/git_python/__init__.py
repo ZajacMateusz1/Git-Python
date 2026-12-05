@@ -1,6 +1,8 @@
 import argparse
 import sys
 
+from git_python.repository import Repository
+
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Git-Python")
@@ -13,7 +15,9 @@ def main() -> None:
     try:
         match args.command:
             case "init":
-                pass
+                repo = Repository()
+                if not repo.init():
+                    print("Repository already exists.")
             case _:
                 parser.print_help()
         return
