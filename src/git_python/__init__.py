@@ -9,15 +9,18 @@ def main() -> None:
     subparsers = parser.add_subparsers(dest="command")
 
     init_parser = subparsers.add_parser("init", help="Initialize a new Git repository")
+    add_parser = subparsers.add_parser("add", help="Add files to the staging area")
+    add_parser.add_argument("files", nargs="+", help="Files to add to the staging area")
 
     args = parser.parse_args()
 
+    repo = Repository()
     try:
         match args.command:
             case "init":
-                repo = Repository()
-                if not repo.init():
-                    print("Repository already exists.")
+                repo.init()
+            case "add":
+                repo.add(args.files)
             case _:
                 parser.print_help()
         return

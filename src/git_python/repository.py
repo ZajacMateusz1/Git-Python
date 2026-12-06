@@ -12,9 +12,9 @@ class Repository:
         self.head_file = self.git_dir / "HEAD"
         self.index_file = self.git_dir / "index"
 
-    def init(self) -> bool:
+    def init(self) -> None:
         if self.git_dir.exists():
-            return False
+            raise Exception("Repository already exists.")
 
         self.git_dir.mkdir()
         self.objects_dir.mkdir()
@@ -25,4 +25,19 @@ class Repository:
         self.index_file.write_text(json.dumps({}, indent=2))
 
         print(f"Initialized empty Git repository in {self.git_dir}")
-        return True
+
+    def add(self, files: list[str]) -> None:
+        if not self.git_dir.exists():
+            raise Exception("Not a git repository. Please run 'git init' first.")
+
+        for file in files:
+            file_path = self.path / file
+            if not file_path.exists():
+                raise Exception(f"File '{file}' does not exist.")
+
+            if file_path.is_file():
+                print(f"'{file}' is a file.")
+            elif file_path.is_dir():
+                print(f"'{file}' is a directory.")
+            else:
+                raise Exception(f"'{file}' is neither a file nor a directory.")
