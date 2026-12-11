@@ -7,17 +7,17 @@ class GitObject:
         obj_type: str,
         content: str,
     ):
-        self.obj_type = obj_type
-        self.content = content.encode()
+        self._obj_type = obj_type
+        self._content = content.encode()
 
     def hash(self) -> str:
-        header = f"{self.obj_type} {len(self.content)}\0".encode()
-        store = header + self.content
+        header = f"{self._obj_type} {len(self._content)}\0".encode()
+        store = header + self._content
         return hashlib.sha1(store).hexdigest()
 
     def serialize(self) -> bytes:
-        header = f"{self.obj_type} {len(self.content)}\0".encode()
-        return zlib.compress(header + self.content)
+        header = f"{self._obj_type} {len(self._content)}\0".encode()
+        return zlib.compress(header + self._content)
 
     @classmethod
     def deserialize(cls, data: bytes) -> "GitObject":
