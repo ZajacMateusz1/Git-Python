@@ -25,7 +25,7 @@ class Repository:
         self.heads_dir.mkdir()
 
         self.head_file.write_text("ref: refs/heads/main\n")
-        self.index_file.write_text(json.dumps({}, indent=2))
+        self._save_index({})
 
         print(f"Initialized empty Git repository in {self.git_dir}")
 
@@ -37,19 +37,28 @@ class Repository:
         except json.JSONDecodeError:
             return {}
 
-    def _store_object(self, obj: GitObject) -> None:
+    def _save_index(self, index: dict[str, str]) -> None:
+        self.index_file.write_text(json.dumps(index, indent=2))
+
+    def _store_object(self, obj: GitObject) -> str:
         obj_hash = obj.hash()
         obj_dir = self.objects_dir / obj_hash[:2]
         obj_dir.mkdir(exist_ok=True)
         obj_file = obj_dir / obj_hash[2:]
         if not obj_file.exists():
             obj_file.write_bytes(obj.serialize())
+        return obj_hash
 
     def _add_file(self, file: str) -> None:
         path = self.path / file
         content = path.read_bytes()
         blob = Blob(content)
-        self._store_object(blob)
+        obj_hash = self._store_object(blob)
+        index = self._load_index()
+        index[file] = obj_hash
+        self._save_index(index)
+
+        print(f"Added '{path}'")
 
     def _add_directory(self, path: str) -> None:
         pass
