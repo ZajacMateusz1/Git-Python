@@ -1,6 +1,9 @@
 from pathlib import Path
 import json
 
+from git_python.object import GitObject
+from git_python.blob import Blob
+
 
 class Repository:
     def __init__(self, path: str = "."):
@@ -26,9 +29,26 @@ class Repository:
 
         print(f"Initialized empty Git repository in {self.git_dir}")
 
+    def _store_object(self, obj: GitObject) -> None:
+        obj_hash = obj.hash()
+        obj_dir = self.objects_dir / obj_hash[:2]
+        obj_dir.mkdir(exist_ok=True)
+        obj_file = obj_dir / obj_hash[2:]
+        if not obj_file.exists():
+            obj_file.write_bytes(obj.serialize())
+
+    def _add_file(self, file: str) -> None:
+        path = self.path / file
+        content = path.read_bytes()
+        blob = Blob(content)
+        self._store_object(blob)
+
+    def _add_directory(self, path: str) -> None:
+        pass
+
     def add(self, files: list[str]) -> None:
         if not self.git_dir.exists():
-            raise Exception("Not a git repository. Please run 'git init' first.")
+            raise Exception("Not a git repository. Please run 'init' first.")
 
         for file in files:
             file_path = self.path / file
@@ -36,8 +56,9 @@ class Repository:
                 raise Exception(f"File '{file}' does not exist.")
 
             if file_path.is_file():
-                print(f"'{file}' is a file.")
+                self._add_file(file)
             elif file_path.is_dir():
+                self._add_directory(file)
                 print(f"'{file}' is a directory.")
             else:
                 raise Exception(f"'{file}' is neither a file nor a directory.")

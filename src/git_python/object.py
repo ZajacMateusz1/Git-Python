@@ -5,10 +5,10 @@ class GitObject:
     def __init__(
         self,
         obj_type: str,
-        content: str,
+        content: bytes,
     ):
         self._obj_type = obj_type
-        self._content = content.encode()
+        self._content = content
 
     def hash(self) -> str:
         header = f"{self._obj_type} {len(self._content)}\0".encode()
