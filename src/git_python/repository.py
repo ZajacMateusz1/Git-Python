@@ -29,6 +29,14 @@ class Repository:
 
         print(f"Initialized empty Git repository in {self.git_dir}")
 
+    def _load_index(self) -> dict[str, str]:
+        if not self.index_file.exists():
+            return {}
+        try:
+            return json.loads(self.index_file.read_text())
+        except json.JSONDecodeError:
+            return {}
+
     def _store_object(self, obj: GitObject) -> None:
         obj_hash = obj.hash()
         obj_dir = self.objects_dir / obj_hash[:2]
