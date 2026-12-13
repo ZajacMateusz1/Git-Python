@@ -1,6 +1,9 @@
 from pathlib import Path
 import json
 
+from git_python.object import GitObject
+from git_python.blob import Blob
+
 
 class Repository:
     def __init__(self, path: str = "."):
@@ -11,10 +14,11 @@ class Repository:
         self.heads_dir = self.refs_dir / "heads"
         self.head_file = self.git_dir / "HEAD"
         self.index_file = self.git_dir / "index"
+        self.gitignore_file = self.path / ".pygitignore"
 
-    def init(self) -> bool:
+    def init(self) -> None:
         if self.git_dir.exists():
-            return False
+            raise Exception("Repository already exists.")
 
         self.git_dir.mkdir()
         self.objects_dir.mkdir()
@@ -22,7 +26,68 @@ class Repository:
         self.heads_dir.mkdir()
 
         self.head_file.write_text("ref: refs/heads/main\n")
-        self.index_file.write_text(json.dumps({}, indent=2))
+        self._save_index({})
 
         print(f"Initialized empty Git repository in {self.git_dir}")
-        return True
+
+    def _load_index(self) -> dict[str, str]:
+        if not self.index_file.exists():
+            return {}
+        try:
+            return json.loads(self.index_file.read_text())
+        except json.JSONDecodeError:
+            return {}
+
+    def _save_index(self, index: dict[str, str]) -> None:
+        self.index_file.write_text(json.dumps(index, indent=2))
+
+    def _store_object(self, obj: GitObject) -> str:
+        obj_hash = obj.hash()
+        obj_dir = self.objects_dir / obj_hash[:2]
+        obj_dir.mkdir(exist_ok=True)
+        obj_file = obj_dir / obj_hash[2:]
+        if not obj_file.exists():
+            obj_file.write_bytes(obj.serialize())
+        return obj_hash
+
+    def _add_file(self, file: str) -> None:
+        path = self.path / file
+        content = path.read_bytes()
+        blob = Blob(content)
+        obj_hash = self._store_object(blob)
+        index = self._load_index()
+        index[file] = obj_hash
+        self._save_index(index)
+
+        print(f"Added '{path}'")
+
+    def _add_directory(self, directory: str) -> None:
+        directory_path = self.path / directory
+        for root, dirnames, filenames in directory_path.walk():
+            if ".pygit" in str(root):
+                continue
+            for filename in filenames:
+                file_path = Path(root) / filename
+                relative_path = file_path.relative_to(self.path)
+                self._add_file(str(relative_path))
+
+    def add(self, files: list[str]) -> None:
+        if not self.git_dir.exists():
+            raise Exception("Not a git repository. Please run 'init' first.")
+        if not files:
+            raise Exception("No files specified to add.")
+
+        for element in files:
+            if ".pygit" in element:
+                raise Exception("Cannot add files from the .pygit directory.")
+
+            file_path = self.path / element
+            if not file_path.exists():
+                raise Exception(f"File '{element}' does not exist.")
+
+            if file_path.is_file():
+                self._add_file(element)
+            elif file_path.is_dir():
+                self._add_directory(element)
+            else:
+                raise Exception(f"'{element}' is neither a file nor a directory.")
