@@ -14,6 +14,7 @@ class Repository:
         self.heads_dir = self.refs_dir / "heads"
         self.head_file = self.git_dir / "HEAD"
         self.index_file = self.git_dir / "index"
+        self.gitignore_file = self.path / ".pygitignore"
 
     def init(self) -> None:
         if self.git_dir.exists():
@@ -60,22 +61,25 @@ class Repository:
 
         print(f"Added '{path}'")
 
-    def _add_directory(self, path: str) -> None:
-        pass
+    def _add_directory(self, file: str) -> None:
+        for root, dirnames, filenames in (self.path / file).walk():
+            for filename in filenames:
+                file_path = Path(root) / filename
+                relative_path = file_path.relative_to(self.path)
+                self._add_file(str(relative_path))
 
     def add(self, files: list[str]) -> None:
         if not self.git_dir.exists():
             raise Exception("Not a git repository. Please run 'init' first.")
 
-        for file in files:
-            file_path = self.path / file
+        for element in files:
+            file_path = self.path / element
             if not file_path.exists():
-                raise Exception(f"File '{file}' does not exist.")
+                raise Exception(f"File '{element}' does not exist.")
 
             if file_path.is_file():
-                self._add_file(file)
+                self._add_file(element)
             elif file_path.is_dir():
-                self._add_directory(file)
-                print(f"'{file}' is a directory.")
+                self._add_directory(element)
             else:
-                raise Exception(f"'{file}' is neither a file nor a directory.")
+                raise Exception(f"'{element}' is neither a file nor a directory.")
