@@ -61,8 +61,11 @@ class Repository:
 
         print(f"Added '{path}'")
 
-    def _add_directory(self, file: str) -> None:
-        for root, dirnames, filenames in (self.path / file).walk():
+    def _add_directory(self, directory: str) -> None:
+        directory_path = self.path / directory
+        for root, dirnames, filenames in directory_path.walk():
+            if ".pygit" in str(root):
+                continue
             for filename in filenames:
                 file_path = Path(root) / filename
                 relative_path = file_path.relative_to(self.path)
@@ -71,8 +74,13 @@ class Repository:
     def add(self, files: list[str]) -> None:
         if not self.git_dir.exists():
             raise Exception("Not a git repository. Please run 'init' first.")
+        if not files:
+            raise Exception("No files specified to add.")
 
         for element in files:
+            if ".pygit" in element:
+                raise Exception("Cannot add files from the .pygit directory.")
+
             file_path = self.path / element
             if not file_path.exists():
                 raise Exception(f"File '{element}' does not exist.")
