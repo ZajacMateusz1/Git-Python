@@ -91,3 +91,6 @@ class Repository:
                 self._add_directory(element)
             else:
                 raise Exception(f"'{element}' is neither a file nor a directory.")
+
+    def commit(self, message: str) -> None:
+        pass
