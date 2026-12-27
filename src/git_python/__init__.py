@@ -15,6 +15,7 @@ def main() -> None:
         "commit", help="Commit changes to the repository"
     )
     commit_parser.add_argument("-m", "--message", required=True, help="Commit message")
+    commit_parser.add_argument("-author", required=False, help="Author of the commit")
 
     args = parser.parse_args()
 
@@ -26,7 +27,10 @@ def main() -> None:
             case "add":
                 repo.add(args.files)
             case "commit":
-                repo.commit(args.message)
+                author = (
+                    args.author if args.author else "Git User <git-user@example.com>"
+                )
+                repo.commit(args.message, author=author)
             case _:
                 parser.print_help()
         return
