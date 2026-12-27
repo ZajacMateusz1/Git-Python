@@ -3,6 +3,7 @@ import json
 
 from git_python.object import GitObject
 from git_python.blob import Blob
+from git_python.tree import Tree
 
 
 class Repository:
@@ -92,5 +93,22 @@ class Repository:
             else:
                 raise Exception(f"'{element}' is neither a file nor a directory.")
 
-    def commit(self, message: str) -> None:
+    def _create_tree_from_index(self):
+        index_file = self._load_index()
+        index = {}
+        if not index_file:
+            return
+        for path, blob_hash in index_file.items():
+            path_elements = path.split("/")
+            if len(path_elements) == 1:
+                index[path_elements[0]] = blob_hash
+            else:
+                curr = index
+                for path_element in path_elements[:-1]:
+                    if path_element not in curr:
+                        curr[path_element] = {}
+                    curr = curr[path_element]
+                curr[path_elements[-1]] = blob_hash
+
+    def commit(self, message: str, author: str) -> None:
         pass
