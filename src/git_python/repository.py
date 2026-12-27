@@ -1,5 +1,5 @@
 from pathlib import Path
-import json, hashlib
+import json
 
 from git_python.object import GitObject
 from git_python.blob import Blob
@@ -111,22 +111,17 @@ class Repository:
                 curr[path_elements[-1]] = blob_hash
         return index
 
-    def _create_tree_from_index(self, index: dict[str, str]) -> Tree:
+    def _create_tree_from_index(self, index: dict[str, str | dict]) -> str:
         tree = Tree()
         for name in index:
             if isinstance(index[name], dict):
-                child_tree = self._create_tree_from_index(index[name])
                 tree.add_entry(
-                    name,
-                    "040000",
-                    child_tree.hash(),
+                    name, "040000", self._create_tree_from_index(index[name])
                 )
-                self._store_object(child_tree)
             else:
                 tree.add_entry(name, "100644", index[name])
-        return tree
+        return self._store_object(tree)
 
     def commit(self, message: str, author: str) -> None:
         nested_index = self._build_nested_index()
-        tree = self._create_tree_from_index(nested_index)
-        self._store_object(tree)
+        tree_hash = self._create_tree_from_index(nested_index)
