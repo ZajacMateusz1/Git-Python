@@ -97,7 +97,7 @@ class Repository:
         index_file = self._load_index()
         index = {}
         if not index_file:
-            return
+            return index
         for path, blob_hash in index_file.items():
             path_elements = path.split("/")
             if len(path_elements) == 1:
@@ -119,7 +119,7 @@ class Repository:
                 tree.add_entry(
                     name,
                     "040000",
-                    child_tree,
+                    child_tree.hash(),
                 )
                 self._store_object(child_tree)
             else:

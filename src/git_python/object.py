@@ -23,7 +23,7 @@ class GitObject:
     def deserialize(cls, data: bytes) -> "GitObject":
         decompressed = zlib.decompress(data)
         null_idx = decompressed.find(b"\0")
-        header = decompressed[null_idx:]
+        header = decompressed[:null_idx]
         content = decompressed[null_idx + 1 :]
         obj_type, _ = header.split()
-        return cls(obj_type, content)
+        return cls(obj_type.decode(), content)
