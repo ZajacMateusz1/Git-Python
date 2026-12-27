@@ -2,8 +2,8 @@ from git_python.object import GitObject
 
 
 class Tree(GitObject):
-    def __init__(self, entries: list[tuple[str, str, str]] = []):
-        self._entries = entries
+    def __init__(self, entries: list[tuple[str, str, str]] | None = None):
+        self._entries = entries if entries is not None else []
         self._content = self._serialize_entries()
         super().__init__("tree", self._content)
 
